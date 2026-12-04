@@ -136,3 +136,39 @@ crashlytics-build.properties
 
 # Auto-generated cache in Assets folder
 /[Aa]ssets/[Ss]ceneDependencyCache*
+
+# ===== Python 后端 (backend/) =====
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+env/
+.python-version
+
+# 密钥与本地配置（严禁提交）
+.env
+.env.*
+!.env.example
+*.key
+
+# 数据与索引（体积大，可由脚本重建）
+/backend/data/chroma/
+/backend/data/raw/
+/backend/data/cache/
+
+# 测试与覆盖率
+.pytest_cache/
+.coverage
+htmlcov/
+
+# 工具缓存
+.mypy_cache/
+.ruff_cache/
+.ipynb_checkpoints/
+
+# ===== 编辑器 / 系统 =====
+.idea/
+.DS_Store
+Thumbs.db
+__MACOSX/
