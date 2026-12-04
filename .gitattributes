@@ -1,0 +1,44 @@
+# 统一换行符，避免跨平台整文件 diff
+* text=auto
+
+# 文本源码与文档
+*.cs       text eol=crlf
+*.shader   text eol=lf
+*.py       text eol=lf
+*.md       text eol=lf
+*.txt      text eol=lf
+*.json     text eol=lf
+*.yml      text eol=lf
+*.yaml     text eol=lf
+*.toml     text eol=lf
+*.ini      text eol=lf
+*.csv      text eol=lf
+
+# Unity 文本资产（YAML），按文本合并
+*.unity    text eol=lf
+*.prefab   text eol=lf
+*.asset    text eol=lf
+*.mat      text eol=lf
+*.controller text eol=lf
+*.anim     text eol=lf
+*.meta     text eol=lf
+
+# 二进制资源，禁止换行转换与文本 diff
+*.png      binary
+*.jpg      binary
+*.jpeg     binary
+*.tga      binary
+*.psd      binary
+*.exr      binary
+*.fbx      binary
+*.obj      binary
+*.blend    binary
+*.wav      binary
+*.mp3      binary
+*.ogg      binary
+*.ttf      binary
+*.otf      binary
+*.dll      binary
+*.so       binary
+*.dylib    binary
+*.zip      binary
