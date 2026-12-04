@@ -153,9 +153,9 @@ env/
 *.key
 
 # 数据与索引（体积大，可由脚本重建）
-/backend/data/chroma/
-/backend/data/raw/
-/backend/data/cache/
+/knowledge/chroma_db/
+/knowledge/raw/
+/knowledge/cache/
 
 # 测试与覆盖率
 .pytest_cache/
