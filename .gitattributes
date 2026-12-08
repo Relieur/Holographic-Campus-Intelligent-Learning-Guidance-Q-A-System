@@ -2,6 +2,8 @@
 * text=auto
 
 # 文本源码与文档
+*.bat      text eol=crlf
+*.cmd      text eol=crlf
 *.cs       text eol=crlf
 *.shader   text eol=lf
 *.py       text eol=lf
