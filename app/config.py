@@ -29,7 +29,15 @@ class Settings(BaseSettings):
 
     retrieve_top_k: int = 5
     retrieve_min_score: float = 0.12
+    vector_min_score: float = 0.45
+    retriever: str = "auto"  # auto / keyword / vector
     max_context_chars: int = 2400
+
+    embedding_model: str = "BAAI/bge-small-zh-v1.5"
+    hf_endpoint: str = "https://hf-mirror.com"
+    hf_home: str = ".cache/huggingface"
+    chroma_dir: str = "knowledge/chroma_db"
+    chroma_collection: str = "campus_kb_v1"
 
     session_ttl_min: int = 30
     history_turns: int = 5
@@ -40,6 +48,16 @@ class Settings(BaseSettings):
     @property
     def kb_path(self) -> Path:
         p = Path(self.kb_dir)
+        return p if p.is_absolute() else BASE_DIR / p
+
+    @property
+    def chroma_path(self) -> Path:
+        p = Path(self.chroma_dir)
+        return p if p.is_absolute() else BASE_DIR / p
+
+    @property
+    def hf_home_path(self) -> Path:
+        p = Path(self.hf_home)
         return p if p.is_absolute() else BASE_DIR / p
 
 

@@ -14,7 +14,7 @@ from app.api.schemas import ChatRequest, ChatResponse, Source
 from app.config import Settings, get_settings
 from app.core.llm import LLMClient, create_llm
 from app.core.prompt import build_messages
-from app.core.retriever import KeywordRetriever
+from app.core.retriever import create_retriever
 from app.core.splitter import SentenceAggregator
 from app.store.kb import Chunk, load_chunks
 
@@ -51,11 +51,7 @@ class Orchestrator:
     def __init__(self, settings: Settings | None = None):
         self.settings = settings or get_settings()
         self.chunks: list[Chunk] = load_chunks(self.settings.kb_path)
-        self.retriever = KeywordRetriever(
-            self.chunks,
-            top_k=self.settings.retrieve_top_k,
-            min_score=self.settings.retrieve_min_score,
-        )
+        self.retriever = create_retriever(self.settings, self.chunks)
         self.llm: LLMClient = create_llm(self.settings)
         self._sessions: dict[str, Session] = {}
         logger.info("知识库加载完成：%d 个片段，来源 %s", len(self.chunks), self.settings.kb_version)

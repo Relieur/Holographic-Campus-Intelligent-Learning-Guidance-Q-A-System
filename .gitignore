@@ -146,6 +146,9 @@ venv/
 env/
 .python-version
 
+# 模型缓存（体积大，可由下载/网盘恢复）
+.cache/
+
 # 密钥与本地配置（严禁提交）
 .env
 .env.*
@@ -156,6 +159,7 @@ env/
 /knowledge/chroma_db/
 /knowledge/raw/
 /knowledge/cache/
+/knowledge/build/
 
 # 测试与覆盖率
 .pytest_cache/

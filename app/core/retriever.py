@@ -1,12 +1,17 @@
-"""检索：阶段 0 用字级倒排（关键词重合度），阶段 1 替换为 Chroma 向量检索。
+"""检索：关键词（阶段 0）与 Chroma 向量检索（阶段 1）可切换。
 
 对外只暴露 `Retriever.search(query) -> [(Chunk, score)]`，上层编排不关心实现。
 """
 
+import logging
 import re
 from typing import Protocol
 
+from app.config import Settings
+from app.store.chroma import get_vector_store
 from app.store.kb import Chunk
+
+logger = logging.getLogger(__name__)
 
 _ASCII_RE = re.compile(r"[A-Za-z0-9]+")
 _CJK_RE = re.compile(r"[^\u4e00-\u9fff]+")
@@ -56,3 +61,32 @@ class KeywordRetriever:
 
         scored.sort(key=lambda item: item[1], reverse=True)
         return scored[: self._top_k]
+
+
+class VectorRetriever:
+    def __init__(self, settings: Settings, store):
+        self._store = store
+        self._top_k = settings.retrieve_top_k
+        self._min_score = settings.vector_min_score
+
+    def search(self, query: str) -> list[tuple[Chunk, float]]:
+        hits = self._store.search(query, self._top_k)
+        return [(chunk, score) for chunk, score in hits if score >= self._min_score]
+
+
+def create_retriever(settings: Settings, chunks: list[Chunk]) -> Retriever:
+    """auto：向量库有数据就用向量检索，否则回退关键词检索。"""
+    if settings.retriever != "keyword":
+        try:
+            store = get_vector_store(settings)
+            if store.count() > 0:
+                logger.info("检索模式：向量（%s，%d 条）", store.embedder.name, store.count())
+                return VectorRetriever(settings, store)
+            logger.warning("向量库为空，回退关键词检索")
+        except Exception as exc:  # 模型或索引不可用时保证服务能启动
+            logger.warning("向量检索不可用（%s），回退关键词检索", exc)
+    return KeywordRetriever(
+        chunks,
+        top_k=settings.retrieve_top_k,
+        min_score=settings.retrieve_min_score,
+    )

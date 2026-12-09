@@ -20,11 +20,15 @@ class Chunk:
     location: str = ""
     source: str = ""
     updated_at: str = ""
+    doc_id: str = ""
+    section_path: str = ""
+    is_table: bool = False
 
     @property
     def context_text(self) -> str:
         """拼进提示词的文本，带标题路径帮助模型定位。"""
-        head = f"【{self.title}】" if self.title else ""
+        path = self.section_path or self.title
+        head = f"【{path}】" if path else ""
         return f"{head}{self.text}"
 
 

@@ -8,6 +8,7 @@ from fastapi.responses import JSONResponse
 
 from app.api import chat
 from app.config import get_settings
+from app.core.orchestrator import get_orchestrator
 
 logging.basicConfig(
     level=get_settings().log_level.upper(),
@@ -34,4 +35,6 @@ async def on_startup() -> None:
     settings = get_settings()
     if settings.llm_provider != "mock" and not settings.llm_api_key:
         logging.warning("LLM_PROVIDER=%s 但未配置 LLM_API_KEY，调用会失败", settings.llm_provider)
+    # 预热：加载知识库与检索器（向量模式下会加载 embedding 模型），避免首个请求超时
+    get_orchestrator()
     logging.info("服务启动：http://%s:%s", settings.app_host, settings.app_port)
