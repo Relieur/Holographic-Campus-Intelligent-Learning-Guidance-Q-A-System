@@ -1,0 +1,6 @@
+{
+  "appId": "在这里填你的腾讯云APPID",
+  "secretId": "在这里填你的SecretId",
+  "secretKey": "在这里填你的SecretKey",
+  "engineModelType": "16k_zh"
+}
