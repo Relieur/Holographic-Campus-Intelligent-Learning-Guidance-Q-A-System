@@ -154,6 +154,8 @@ env/
 .env.*
 !.env.example
 *.key
+*_local.json
+*_local.json.meta
 
 # 数据与索引（体积大，可由脚本重建）
 /knowledge/chroma_db/

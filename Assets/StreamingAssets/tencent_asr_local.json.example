@@ -1,0 +1,6 @@
+{
+  "appId": "YOUR_TENCENT_APP_ID",
+  "secretId": "YOUR_TENCENT_SECRET_ID",
+  "secretKey": "YOUR_TENCENT_SECRET_KEY",
+  "engineModelType": "16k_zh"
+}
