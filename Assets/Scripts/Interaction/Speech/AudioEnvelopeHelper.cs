@@ -22,14 +22,27 @@ namespace CampusGuide.Interaction.Speech
             }
 
             int channels = Mathf.Max(1, clip.channels);
-            int totalFrames = clip.samples;
-            float[] rawSamples = new float[totalFrames * channels];
+            float[] rawSamples = new float[clip.samples * channels];
             if (!clip.GetData(rawSamples, 0))
             {
                 return Array.Empty<float>();
             }
 
-            int samplesPerWindow = Mathf.Max(1, Mathf.RoundToInt(clip.frequency * FrameIntervalSeconds));
+            return ExtractAmplitude20ms(rawSamples, clip.frequency, channels);
+        }
+
+        /// <summary>
+        /// 直接从 PCM float 采样数组按每 20ms 一帧计算归一化音量包络，避免重复读回 AudioClip。
+        /// </summary>
+        public static float[] ExtractAmplitude20ms(float[] rawSamples, int frequency, int channels)
+        {
+            if (rawSamples == null || rawSamples.Length == 0 || frequency <= 0 || channels <= 0)
+            {
+                return Array.Empty<float>();
+            }
+
+            int totalFrames = rawSamples.Length / channels;
+            int samplesPerWindow = Mathf.Max(1, Mathf.RoundToInt(frequency * FrameIntervalSeconds));
             int windowCount = Mathf.Max(1, Mathf.CeilToInt((float)totalFrames / samplesPerWindow));
             float[] amplitudes = new float[windowCount];
 
@@ -66,10 +79,11 @@ namespace CampusGuide.Interaction.Speech
         }
 
         /// <summary>
-        /// 将标准 16-bit PCM WAV 字节流在内存中解析为 Unity AudioClip。
+        /// 将标准 16-bit PCM WAV 字节流在内存中解析为 Unity AudioClip，并同时输出 20ms 口型包络。
         /// </summary>
-        public static AudioClip CreateAudioClipFromWav(byte[] wavBytes, string clipName = "TtsSpeech")
+        public static AudioClip CreateAudioClipFromWav(byte[] wavBytes, out float[] amplitude20ms, string clipName = "TtsSpeech")
         {
+            amplitude20ms = Array.Empty<float>();
             if (wavBytes == null || wavBytes.Length < 44) return null;
 
             if (Encoding.ASCII.GetString(wavBytes, 0, 4) != "RIFF" ||
@@ -128,9 +142,18 @@ namespace CampusGuide.Interaction.Speech
                 samples[i] = pcm / 32768f;
             }
 
+            amplitude20ms = ExtractAmplitude20ms(samples, sampleRate, channels);
             AudioClip clip = AudioClip.Create(clipName, frameCount, channels, sampleRate, false);
             clip.SetData(samples, 0);
             return clip;
+        }
+
+        /// <summary>
+        /// 将标准 16-bit PCM WAV 字节流在内存中解析为 Unity AudioClip。
+        /// </summary>
+        public static AudioClip CreateAudioClipFromWav(byte[] wavBytes, string clipName = "TtsSpeech")
+        {
+            return CreateAudioClipFromWav(wavBytes, out _, clipName);
         }
     }
 }

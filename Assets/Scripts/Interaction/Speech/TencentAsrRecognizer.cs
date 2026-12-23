@@ -38,15 +38,6 @@ namespace CampusGuide.Interaction.Speech
         }
 
         [Serializable]
-        private class LocalCredentials
-        {
-            public string appId;
-            public string secretId;
-            public string secretKey;
-            public string engineModelType = "16k_zh";
-        }
-
-        [Serializable]
         private class AsrResponseDto
         {
             public int code;
@@ -64,7 +55,7 @@ namespace CampusGuide.Interaction.Speech
         }
 
         [Header("密钥与麦克风配置")]
-        [SerializeField] private string localConfigFileName = "tencent_asr_local.json";
+        [SerializeField] private string localConfigFileName = TencentCredentialsLoader.DefaultConfigFileName;
         [SerializeField] private string microphoneDeviceName = "";
         [SerializeField] private int sampleRate = 16000;
         [SerializeField] private int vadSilenceMs = 800;
@@ -125,7 +116,7 @@ namespace CampusGuide.Interaction.Speech
         {
             CleanupSession();
 
-            if (!TryLoadCredentials(out LocalCredentials creds, out string err))
+            if (!TencentCredentialsLoader.TryLoad(localConfigFileName, out TencentSpeechCredentials creds, out string err))
             {
                 OnError?.Invoke("ASR_CONFIG_ERROR", err);
                 return;
@@ -449,7 +440,7 @@ namespace CampusGuide.Interaction.Speech
             return _textAssembly.ToString().Trim();
         }
 
-        private string BuildSignedWebSocketUrl(LocalCredentials creds)
+        private string BuildSignedWebSocketUrl(TencentSpeechCredentials creds)
         {
             long now = DateTimeOffset.UtcNow.ToUnixTimeSeconds();
             long expired = now + 86400;
@@ -490,62 +481,6 @@ namespace CampusGuide.Interaction.Speech
             }
 
             return $"wss://{signSource}&signature={signature}";
-        }
-
-        private bool TryLoadCredentials(out LocalCredentials creds, out string error)
-        {
-            creds = null;
-            string[] candidates =
-            {
-                Path.Combine(Application.streamingAssetsPath, localConfigFileName),
-                Path.Combine(Application.dataPath, "..", localConfigFileName)
-            };
-
-            foreach (string path in candidates)
-            {
-                if (!File.Exists(path)) continue;
-                try
-                {
-                    creds = JsonUtility.FromJson<LocalCredentials>(File.ReadAllText(path, Encoding.UTF8));
-                    if (IsValidCredentials(creds))
-                    {
-                        error = null;
-                        return true;
-                    }
-                }
-                catch (Exception ex)
-                {
-                    error = $"读取 {path} 失败：{ex.Message}";
-                    return false;
-                }
-            }
-
-            string envAppId = Environment.GetEnvironmentVariable("TENCENT_ASR_APP_ID");
-            string envSecretId = Environment.GetEnvironmentVariable("TENCENT_ASR_SECRET_ID");
-            string envSecretKey = Environment.GetEnvironmentVariable("TENCENT_ASR_SECRET_KEY");
-            if (!string.IsNullOrEmpty(envAppId) && !string.IsNullOrEmpty(envSecretId) && !string.IsNullOrEmpty(envSecretKey))
-            {
-                creds = new LocalCredentials
-                {
-                    appId = envAppId,
-                    secretId = envSecretId,
-                    secretKey = envSecretKey
-                };
-                error = null;
-                return true;
-            }
-
-            error = $"未找到有效的腾讯云密钥文件 {localConfigFileName}，请检查 StreamingAssets 下配置。";
-            return false;
-        }
-
-        private static bool IsValidCredentials(LocalCredentials creds)
-        {
-            return creds != null
-                && !string.IsNullOrWhiteSpace(creds.appId)
-                && !string.IsNullOrWhiteSpace(creds.secretId)
-                && !string.IsNullOrWhiteSpace(creds.secretKey)
-                && !creds.appId.StartsWith("YOUR_", StringComparison.OrdinalIgnoreCase);
         }
 
         private void StopMicrophoneOnly()

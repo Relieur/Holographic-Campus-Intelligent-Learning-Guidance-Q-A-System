@@ -54,14 +54,13 @@ namespace CampusGuide.Interaction.Speech
             }
 
             byte[] wavBytes = synthTask.Result;
-            AudioClip clip = AudioEnvelopeHelper.CreateAudioClipFromWav(wavBytes, "LocalTtsClip");
+            AudioClip clip = AudioEnvelopeHelper.CreateAudioClipFromWav(wavBytes, out float[] amplitude, "LocalTtsClip");
             if (clip == null)
             {
                 onError?.Invoke("WAV 音频解码失败");
                 yield break;
             }
 
-            float[] amplitude = AudioEnvelopeHelper.ExtractAmplitude20ms(clip);
             SpeechClip speechClip = new SpeechClip
             {
                 Audio = clip,

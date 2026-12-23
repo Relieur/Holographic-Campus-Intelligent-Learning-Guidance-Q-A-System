@@ -56,6 +56,7 @@ namespace CampusGuide.Interaction.Network
         private string _pendingEventType = string.Empty;
         private string _sessionId = string.Empty;
         private string _lastTraceId = string.Empty;
+        private int _highestSentenceIndex = -1;
 
         public string SessionId => _sessionId;
         public string LastTraceId => _lastTraceId;
@@ -192,6 +193,7 @@ namespace CampusGuide.Interaction.Network
         {
             bool sessionRetried = false;
             int reconnectCount = 0;
+            _highestSentenceIndex = -1;
 
             while (generation == _requestGeneration)
             {
@@ -425,7 +427,11 @@ namespace CampusGuide.Interaction.Network
                     if (sentence != null && !string.IsNullOrEmpty(sentence.text))
                     {
                         _receivedFirstSentence = true;
-                        OnSentence?.Invoke(sentence.text, sentence.index);
+                        if (sentence.index > _highestSentenceIndex)
+                        {
+                            _highestSentenceIndex = sentence.index;
+                            OnSentence?.Invoke(sentence.text, sentence.index);
+                        }
                     }
                     break;
 

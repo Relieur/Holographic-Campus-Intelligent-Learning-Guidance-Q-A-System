@@ -58,6 +58,7 @@ class MockSseHandler(BaseHTTPRequestHandler):
     protocol_version = "HTTP/1.1"
     server_delay: float = 0.5
     default_mode: str = "normal"
+    _dropped_sessions: set[str] = set()
 
     def log_message(self, format: str, *args: Any) -> None:
         timestamp = time.strftime("%H:%M:%S")
@@ -237,6 +238,13 @@ class MockSseHandler(BaseHTTPRequestHandler):
                     self._write_chunk(
                         _format_sse("ping", {"ts": int(time.time())}, use_crlf=use_crlf)
                     )
+                if mode == "mid_drop" and index == 0 and session_id not in self._dropped_sessions:
+                    # 首次在该会话推送第 0 句后故意断流，验证客户端指数退避重连
+                    self._dropped_sessions.add(session_id)
+                    return
+                if mode == "total_timeout" and index == 0:
+                    # 首句到达后长时间阻塞，触发客户端 20s 整轮超时
+                    time.sleep(22.0)
 
             total_ms = int((time.monotonic() - start_ms) * 1000)
             self._write_chunk(
@@ -259,7 +267,7 @@ def main() -> None:
     parser.add_argument(
         "--mode",
         default="normal",
-        choices=("normal", "ping", "slow_first", "error", "expired", "split_utf8"),
+        choices=("normal", "ping", "slow_first", "error", "expired", "split_utf8", "mid_drop", "total_timeout"),
         help="默认响应模式，也可通过 ?mode=xxx 覆盖",
     )
     args = parser.parse_args()
