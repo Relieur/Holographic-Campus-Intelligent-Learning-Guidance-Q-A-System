@@ -14,17 +14,29 @@ namespace CampusGuide.Interaction.Testing
     {
         [SerializeField] private DialogueStateMachine stateMachine;
         [SerializeField] private string textQuestion = "新生报到需要带什么？";
+        [SerializeField] private bool autoPlaySpeechAudio = true;
 
         private DialogueBus _bus;
+        private AudioSource _audioSource;
+        private readonly Queue<int> _sentSentenceIndices = new Queue<int>();
         private readonly Queue<int> _pendingClipIndices = new Queue<int>();
+        private readonly Queue<SpeechClip> _audioQueue = new Queue<SpeechClip>();
         private readonly StringBuilder _logBuilder = new StringBuilder();
         private Vector2 _scrollPos;
-        private int _nextSentenceIndex;
+        private bool _isPlayingClip;
+        private int _playingSentenceIndex;
+        private float _playEndTime;
 
         private void Awake()
         {
             _bus = DialogueBus.EnsureInstance();
             if (stateMachine == null) stateMachine = GetComponent<DialogueStateMachine>();
+            _audioSource = GetComponent<AudioSource>();
+            if (_audioSource == null && autoPlaySpeechAudio)
+            {
+                _audioSource = gameObject.AddComponent<AudioSource>();
+                _audioSource.playOnAwake = false;
+            }
         }
 
         private void OnEnable()
@@ -57,41 +69,93 @@ namespace CampusGuide.Interaction.Testing
             _bus.OnDialogueError -= HandleDialogueError;
         }
 
+        private void Update()
+        {
+            if (!autoPlaySpeechAudio) return;
+
+            if (_isPlayingClip)
+            {
+                bool finished = _audioSource != null
+                    ? (!_audioSource.isPlaying && Time.unscaledTime >= _playEndTime - 0.05f)
+                    : Time.unscaledTime >= _playEndTime;
+
+                if (finished || Time.unscaledTime >= _playEndTime + 0.5f)
+                {
+                    _isPlayingClip = false;
+                    _bus.NotifyPlaybackFinished(_playingSentenceIndex);
+                }
+            }
+
+            if (!_isPlayingClip && _audioQueue.Count > 0 && _pendingClipIndices.Count > 0)
+            {
+                SpeechClip nextClip = _audioQueue.Dequeue();
+                _playingSentenceIndex = _pendingClipIndices.Dequeue();
+                _isPlayingClip = true;
+                _playEndTime = Time.unscaledTime + Mathf.Max(0.2f, nextClip.Duration);
+
+                if (nextClip.Audio != null && _audioSource != null)
+                {
+                    _audioSource.clip = nextClip.Audio;
+                    _audioSource.Play();
+                }
+            }
+        }
+
         private void HandleStateChanged(DialogueState state) => AppendLog($"[状态] -> {state}");
-        private void HandleListeningStarted() => AppendLog("[B收到] OnListeningStarted");
+        private void HandleListeningStarted()
+        {
+            StopLocalPlayback();
+            AppendLog("[B收到] OnListeningStarted");
+        }
         private void HandleListeningStopped() => AppendLog("[B收到] OnListeningStopped");
         private void HandleAsrPartial(string text) => AppendLog($"[B收到] OnAsrPartial: {text}");
         private void HandleAsrFinal(string text) => AppendLog($"[B收到] OnAsrFinal: {text}");
         private void HandleThinkingStarted()
         {
-            _pendingClipIndices.Clear();
-            _nextSentenceIndex = 0;
+            StopLocalPlayback();
             AppendLog("[B收到] OnThinkingStarted");
         }
 
         private void HandleAnswerSentence(SentenceEvent evt)
         {
-            _nextSentenceIndex = evt.Index;
+            _sentSentenceIndices.Enqueue(evt.Index);
             AppendLog($"[B收到] OnAnswerSentence #{evt.Index}: {evt.Text}");
         }
 
         private void HandleSpeechClipReady(SpeechClip clip)
         {
+            int idx = _sentSentenceIndices.Count > 0 ? _sentSentenceIndices.Dequeue() : 0;
             int ampCount = clip.Amplitude != null ? clip.Amplitude.Length : 0;
-            _pendingClipIndices.Enqueue(_nextSentenceIndex);
-            AppendLog($"[B收到] OnSpeechClipReady (duration={clip.Duration:F2}s, ampFrames={ampCount})");
+            _pendingClipIndices.Enqueue(idx);
+            if (autoPlaySpeechAudio)
+            {
+                _audioQueue.Enqueue(clip);
+            }
+            AppendLog($"[B收到] OnSpeechClipReady #{idx} (hasAudio={clip.Audio != null}, duration={clip.Duration:F2}s, ampFrames={ampCount})");
         }
 
         private void HandleAnswerCompleted()
         {
-            _pendingClipIndices.Clear();
+            StopLocalPlayback();
             AppendLog("[B收到] OnAnswerCompleted");
         }
 
         private void HandleDialogueError(string code, string msg)
         {
-            _pendingClipIndices.Clear();
+            StopLocalPlayback();
             AppendLog($"[B收到] OnDialogueError ({code}): {msg}");
+        }
+
+        private void StopLocalPlayback()
+        {
+            _isPlayingClip = false;
+            _sentSentenceIndices.Clear();
+            _audioQueue.Clear();
+            _pendingClipIndices.Clear();
+            if (_audioSource != null && _audioSource.isPlaying)
+            {
+                _audioSource.Stop();
+            }
         }
 
         private void AppendLog(string line)
